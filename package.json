@@ -7,13 +7,17 @@
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
     "report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep-invert @suspected-bug",
+    "test:suspected-bugs": "playwright test --grep @suspected-bug"
   },
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "jsqr": "^1.4.0",
     "typescript": "^7.1.2"
   }
 }
