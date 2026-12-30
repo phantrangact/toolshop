@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { PRODUCTS, WRONG_PASSWORD, type NewUser } from '../../data/test-data';
 import { expect, test } from '../../fixtures/test';
 import type { LoginPage } from '../../pages/login.page';
+import { HAS_GOOGLE_LOGIN } from '../../utils/environment';
 import { totpCode } from '../../utils/totp';
 
 const ACCOUNT_URL = /\/account$/;
@@ -30,7 +31,7 @@ test.describe('D. Đăng nhập', () => {
 
     await expect(loginPage.emailInput).toBeVisible();
     await expect(loginPage.passwordInput).toBeVisible();
-    await expect(loginPage.googleButton).toBeVisible();
+    if (HAS_GOOGLE_LOGIN) await expect(loginPage.googleButton).toBeVisible();
   });
 
   test('TC-D-12 khách hàng đăng nhập', async ({ loginPage, sharedUser, page }) => {
@@ -132,6 +133,8 @@ test.describe('D. Đăng nhập', () => {
 });
 
 test.describe('D. Đăng nhập với Google', () => {
+  test.skip(!HAS_GOOGLE_LOGIN, 'Bản Docker không có nút đăng nhập Google');
+
   test('TC-D-18 mở cửa sổ đăng nhập Google rộng 500, cao 400', { tag: '@suspected-bug' }, async ({ loginPage, page }) => {
     await page.addInitScript(() => {
       const open = window.open.bind(window);
