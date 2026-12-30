@@ -10,7 +10,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'https://practicesoftwaretesting.com',
+    // CI đặt BASE_URL để chạy vào bản Docker; không đặt thì dùng trang demo.
+    baseURL: process.env.BASE_URL ?? 'https://practicesoftwaretesting.com',
     // Toolshop dùng thuộc tính data-test thay vì data-testid
     testIdAttribute: 'data-test',
     trace: 'retain-on-failure',
