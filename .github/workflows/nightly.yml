@@ -1,0 +1,68 @@
+# Chạy đầy đủ mỗi đêm. Không chặn PR, nhưng phải xem kết quả trước khi release.
+name: Nightly regression
+
+on:
+  schedule:
+    # Giờ UTC: 19:17 UTC = 02:17 sáng Việt Nam.
+    - cron: '17 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - name: Chạy regression
+        run: npm run test:regression
+      - name: Lưu báo cáo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: regression-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Các case này đang được dự kiến là fail, nên không làm đỏ cả workflow.
+  # Case nào pass trong báo cáo thì xem lại để bỏ nhãn @suspected-bug.
+  suspected-bugs:
+    name: Theo dõi suspected-bug
+    # Chạy sau regression để không dồn tải lên trang demo công cộng.
+    needs: regression
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - name: Chạy các case nghi là lỗi
+        run: npm run test:suspected-bugs -- --retries=0
+      - name: Lưu báo cáo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: suspected-bugs-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
