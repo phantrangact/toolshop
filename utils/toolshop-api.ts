@@ -2,7 +2,8 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 import type { NewUser } from '../data/test-data';
 import { totpCode } from './totp';
 
-const API_URL = 'https://api.practicesoftwaretesting.com';
+/** Phải cùng môi trường với BASE_URL trong playwright.config.ts. */
+const API_URL = process.env.API_URL ?? 'https://api.practicesoftwaretesting.com';
 
 interface Product {
   id: string;

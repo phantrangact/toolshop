@@ -20,7 +20,11 @@ jobs:
   smoke:
     name: Typecheck và smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      # Test chạy vào bản Docker trên chính máy CI, không vào trang demo công cộng.
+      BASE_URL: http://localhost:4200
+      API_URL: http://localhost:8091
     steps:
       - name: Lấy code
         uses: actions/checkout@v7
@@ -34,8 +38,12 @@ jobs:
       - name: Cài thư viện đúng theo package-lock.json
         run: npm ci
 
+      # Chạy trước Docker để lỗi TypeScript được báo ngay, khỏi chờ dựng hệ thống.
       - name: Kiểm tra lỗi TypeScript
         run: npm run typecheck
+
+      - name: Khởi động Toolshop
+        uses: ./.github/actions/start-toolshop
 
       # Config dùng channel 'chrome' nên cần Google Chrome, không phải Chromium.
       - name: Cài Chrome

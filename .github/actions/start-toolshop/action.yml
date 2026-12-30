@@ -1,0 +1,76 @@
+name: Khởi động Toolshop
+description: Dựng Toolshop (UI, API, database) bằng Docker trên máy chạy CI
+
+inputs:
+  ref:
+    description: Commit của Toolshop. Ghim cố định để test không tự hỏng khi Toolshop thay đổi.
+    default: ad841089801f45233bc37338763f497362388e9c
+
+runs:
+  using: composite
+  steps:
+    - name: Lấy mã nguồn Toolshop
+      uses: actions/checkout@v7
+      with:
+        repository: testsmith-io/practice-software-testing
+        ref: ${{ inputs.ref }}
+        path: .toolshop-app
+        persist-credentials: false
+
+    - name: Khởi động container
+      shell: bash
+      working-directory: .toolshop-app
+      env:
+        SPRINT: sprint5
+        DISABLE_LOGGING: 'true'
+      run: docker compose -f docker-compose.yml up -d
+
+    # Container composer tự cài thư viện rồi thoát; chờ nó xong để không cài chồng lên nhau.
+    - name: Cài thư viện cho API
+      shell: bash
+      working-directory: .toolshop-app
+      env:
+        SPRINT: sprint5
+      run: |
+        docker wait "$(docker compose -f docker-compose.yml ps -aq composer)"
+        docker compose -f docker-compose.yml exec -T -u root laravel-api \
+          composer install --no-dev --optimize-autoloader --ignore-platform-req=ext-ffi
+        docker compose -f docker-compose.yml exec -T -u root laravel-api \
+          chmod -R 777 storage bootstrap/cache
+
+    - name: Chờ database
+      shell: bash
+      working-directory: .toolshop-app
+      env:
+        SPRINT: sprint5
+      run: |
+        for i in $(seq 1 30); do
+          if docker compose -f docker-compose.yml exec -T mariadb \
+            mysqladmin ping -h localhost -u root -proot --silent; then
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "::error::Database không sẵn sàng sau 60 giây"
+        exit 1
+
+    - name: Tạo bảng và dữ liệu mẫu
+      shell: bash
+      working-directory: .toolshop-app
+      env:
+        SPRINT: sprint5
+      run: docker compose -f docker-compose.yml exec -T laravel-api php artisan migrate:fresh --seed --force
+
+    - name: Chờ API và giao diện sẵn sàng
+      shell: bash
+      run: |
+        curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8091/status
+        curl -fsS --retry 60 --retry-delay 5 --retry-all-errors -o /dev/null http://localhost:4200
+
+    - name: In log container khi khởi động lỗi
+      if: failure()
+      shell: bash
+      working-directory: .toolshop-app
+      env:
+        SPRINT: sprint5
+      run: docker compose -f docker-compose.yml logs --tail 100
