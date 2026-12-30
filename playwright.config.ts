@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { BASE_URL } from './utils/environment';
 
 export default defineConfig({
   testDir: './tests',
@@ -10,8 +11,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    // CI đặt BASE_URL để chạy vào bản Docker; không đặt thì dùng trang demo.
-    baseURL: process.env.BASE_URL ?? 'https://practicesoftwaretesting.com',
+    baseURL: BASE_URL,
     // Toolshop dùng thuộc tính data-test thay vì data-testid
     testIdAttribute: 'data-test',
     trace: 'retain-on-failure',
