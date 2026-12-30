@@ -32,8 +32,12 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/start-toolshop
       - run: npx playwright install --with-deps chrome
-      - name: Chạy regression
-        run: npm run test:regression
+      - name: Chạy regression và gửi Telegram
+        run: node scripts/run-and-notify.mjs regression
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPORT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - name: Lưu báo cáo
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
